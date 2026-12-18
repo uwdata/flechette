@@ -4,7 +4,7 @@
 import { batchType } from '../batch-type.js';
 import { Column, columnBuilder } from '../column.js';
 import { decompressBuffer, getCompressionCodec, missingCodec } from '../compression.js';
-import { BodyCompressionMethod, Type, UnionMode, Version } from '../constants.js';
+import { BodyCompressionMethod, Endianness, Type, UnionMode, Version } from '../constants.js';
 import { invalidDataType } from '../data-types.js';
 import { Table } from '../table.js';
 import { int8Array } from '../util/arrays.js';
@@ -42,6 +42,9 @@ export function tableFromIPC(data, options) {
 export function createTable(data, options = {}) {
   const { schema = { fields: [] }, dictionaries, records, dictsBeforeRecord } = data;
   const { version, fields } = schema;
+  if (schema.endianness === Endianness.Big) {
+    throw new Error('Big-endian Arrow data is not supported.');
+  }
   // `dictionaryMap` is closed over by `context()` and read by `visit()` when
   // it encounters a Dictionary-typed field on a record batch. Each record
   // batch captures whatever Column reference is current in `dictionaryMap`
