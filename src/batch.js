@@ -6,7 +6,7 @@
 import { wkbToGeoJSON, wktToGeoJSON } from '@uwdata/wk-geojson';
 import { bisect, float64Array } from './util/arrays.js';
 import { divide, fromDecimal128, fromDecimal256, fromDecimal64, toNumber } from './util/numbers.js';
-import { decodeBit, readInt32, readInt64 } from './util/read.js';
+import { decodeBit, readInt32, readUint32 } from './util/read.js';
 import { decodeUtf8 } from './util/strings.js';
 import { objectFactory, proxyFactory } from './util/struct.js';
 
@@ -451,7 +451,9 @@ export class IntervalMonthDayNanoBatch extends ArrayBatch {
     return Float64Array.of(
       readInt32(values, base),
       readInt32(values, base + 4),
-      readInt64(values, base + 8)
+      // nanoseconds are a 64-bit int; convert to the nearest double
+      // rather than throw when outside the safe integer range
+      readInt32(values, base + 12) * 2 ** 32 + readUint32(values, base + 8)
     );
   }
 }
