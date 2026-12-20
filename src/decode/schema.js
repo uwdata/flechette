@@ -1,7 +1,7 @@
 /**
  * @import { DictionaryType, Endianness_, Field, IntType, Schema, Version_ } from '../types.js'
  */
-import { Type } from '../constants.js';
+import { Endianness, Type } from '../constants.js';
 import { dictionary, int32 } from '../data-types.js';
 import { readBoolean, readInt16, readInt64, readObject, readOffset, readString, readUint8, readVector } from '../util/read.js';
 import { decodeDataType } from './data-type.js';
@@ -13,6 +13,7 @@ import { decodeMetadata } from './metadata.js';
  * @param {number} index The starting index in the byte buffer
  * @param {Version_} version Arrow version value
  * @returns {Schema} The schema
+ * @throws if the schema indicates big endian data
  */
 export function decodeSchema(buf, index, version) {
   //  4: endianness (int16)
@@ -20,9 +21,16 @@ export function decodeSchema(buf, index, version) {
   //  8: metadata (vector)
   // 10: features (int64[])
   const get = readObject(buf, index);
+  const endianness = /** @type {Endianness_} */
+    (get(4, readInt16, Endianness.Little));
+  if (endianness !== Endianness.Little) {
+    // body buffers are read as-is, so byte-swapped data would decode
+    // to incorrect values rather than fail
+    throw new Error('Big endian Arrow data is not supported.');
+  }
   return {
     version,
-    endianness: /** @type {Endianness_} */ (get(4, readInt16, 0)),
+    endianness,
     fields: get(6, decodeSchemaFields, []),
     metadata: get(8, decodeMetadata)
   };

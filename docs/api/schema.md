@@ -10,7 +10,7 @@ title: Schema | API Reference
 A schema describes the contents of a table, including all column names and types as well as any associated metadata. A schema is represented as a standard JavaScript object with the following properties:
 
 * *version* (`number`): A number indicating the Arrow version of the data, corresponding to the properties of the top-level `Version` object. When creating new tables, Flechette uses `Version.V5`.
-* *endianness* (`number`): The binary [endianness](https://en.wikipedia.org/wiki/Endianness) (byte order) of the Arrow data. Be default, Flechette assumes the value `Endianness.Little`.
+* *endianness* (`number`): The binary [endianness](https://en.wikipedia.org/wiki/Endianness) (byte order) of the Arrow data. Flechette supports little-endian data only: this value is always `Endianness.Little`, and decoding Arrow data marked as `Endianness.Big` throws an error.
 * *fields* (`Field[]`): An array of field specifications. See the [field documentation](#field-object) for more details.
 * *metadata* (`Map<string, string>`): Custom schema-level metadata annotations.
 
