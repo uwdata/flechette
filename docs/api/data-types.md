@@ -22,7 +22,7 @@ The table below provides an overview of all data types supported by the Apache A
 |   8 | [Date](#date)                       | ✅ | ✅ | ✅ | `number`, or `Date` via the `useDate` flag. |
 |   9 | [Time](#time)                       | ✅ | ✅ | ✅ | `number`, or `bigint` for 64-bit values via the `useBigInt` flag |
 |  10 | [Timestamp](#timestamp)             | ✅ | ✅ | ✅ | `number`, `Date` via the `useDate` flag, or `bigint` via `useBigIntTimestamp` flag. |
-|  11 | [Interval](#interval)               | ✅ | ✅ | ✅ | depends on the interval unit |
+|  11 | [Interval](#interval)               | ✅ | ✅ | ✅ | depends on the interval unit; `bigint` nanoseconds via the `useBigInt` flag |
 |  12 | [List](#list)                       | ✅ | ✅ | ✅ | `Array` or `TypedArray` of child type |
 |  13 | [Struct](#struct)                   | ✅ | ✅ | ✅ | `object`, properties depend on child types |
 |  14 | [Union](#union)                     | ✅ | ✅ | ✅ | depends on child types |
@@ -426,7 +426,7 @@ Create an Interval data type instance. Values represent calendar intervals store
 
 `IntervalUnit.DAY_TIME` indicates the number of elapsed days and milliseconds (no leap seconds), stored as 2 contiguous 32-bit signed integers (8-bytes in total). Flechette extracts these values to two-element [day, time] `Int32Array` instances.
 
-`IntervalUnit.MONTH_DAY_NANO` is a triple of the number of elapsed months, days, and nanoseconds. The values are stored contiguously in 16-byte blocks. Months and days are encoded as 32-bit signed integers and nanoseconds is encoded as a 64-bit signed integer. Nanoseconds does not allow for leap seconds. Each field is independent (e.g. there is no constraint that nanoseconds have the same sign as days or that the quantity of nanoseconds represents less than a day's worth of time). Flechette extracts these values to three-element [month, day, nano] `Float64Array` instances.
+`IntervalUnit.MONTH_DAY_NANO` is a triple of the number of elapsed months, days, and nanoseconds. The values are stored contiguously in 16-byte blocks. Months and days are encoded as 32-bit signed integers and nanoseconds is encoded as a 64-bit signed integer. Nanoseconds does not allow for leap seconds. Each field is independent (e.g. there is no constraint that nanoseconds have the same sign as days or that the quantity of nanoseconds represents less than a day's worth of time). By default, Flechette extracts these values to three-element [month, day, nano] `Float64Array` instances. An error is raised if a nanosecond value exceeds either `Number.MIN_SAFE_INTEGER` or `Number.MAX_SAFE_INTEGER`. Pass the `useBigInt` extraction option (e.g., to [`tableFromIPC`](/flechette/api/#tableFromIPC) or [`tableFromArrays`](/flechette/api/#tableFromArrays)) to instead extract three-element [month, day, nano] `Array` instances in which month and day are `number` values and nano is an exact `BigInt` value. When building interval columns, the nanosecond input may be either a `number` or a `BigInt`.
 
 * *unit* (`number`): The interval unit. One of `IntervalUnit.YEAR_MONTH`, `IntervalUnit.DAY_TIME`, or `IntervalUnit.MONTH_DAY_NANO` (default).
 

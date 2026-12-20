@@ -232,6 +232,41 @@ describe('columnFromArray', () => {
       ],
       interval(IntervalUnit.MONTH_DAY_NANO)
     );
+
+    // nanoseconds outside the safe integer range
+    const big = 8820212087008106548n;
+    const values = [[1, 2, big], [-1, -2, -big], [0, 0, 15n]];
+
+    // bigint extraction preserves exact values
+    test(values, interval(IntervalUnit.MONTH_DAY_NANO), { useBigInt: true });
+
+    // default extraction throws for unsafe values, suggesting useBigInt
+    const col = columnFromArray(values, interval(IntervalUnit.MONTH_DAY_NANO));
+    expect(() => col.at(0)).toThrow(/useBigInt/);
+    expect(() => col.at(1)).toThrow(/useBigInt/);
+    expect(col.at(2)).toStrictEqual(Float64Array.of(0, 0, 15));
+  });
+
+  it('suggests bigint extraction options when coercion fails', () => {
+    const big = BigInt(Number.MAX_SAFE_INTEGER) + 2n;
+    const msg = 'BigInt exceeds integer number representation';
+    const at = (type) => () => columnFromArray([big], type).at(0);
+
+    // 64-bit integers, times, and durations suggest useBigInt
+    expect(at(int64())).toThrow(/useBigInt extraction option/);
+    expect(at(uint64())).toThrow(/useBigInt extraction option/);
+    expect(at(timeNanosecond())).toThrow(/useBigInt extraction option/);
+    expect(at(duration(TimeUnit.NANOSECOND))).toThrow(/useBigInt extraction option/);
+    expect(() => columnFromArray(BigInt64Array.of(big)).at(0))
+      .toThrow(/useBigInt extraction option/);
+
+    // timestamps suggest useBigIntTimestamp
+    expect(at(timestamp(TimeUnit.SECOND))).toThrow(/useBigIntTimestamp extraction option/);
+    expect(at(timestamp(TimeUnit.MILLISECOND))).toThrow(/useBigIntTimestamp extraction option/);
+
+    // millisecond dates have no bigint extraction option
+    expect(at(dateMillisecond())).toThrow(msg);
+    expect(at(dateMillisecond())).not.toThrow(/extraction option/);
   });
 
   it('builds list columns', () => {

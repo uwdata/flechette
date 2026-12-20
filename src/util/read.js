@@ -127,6 +127,20 @@ export function readUint32(buf, offset) {
 }
 
 /**
+ * Return a signed 64-bit integer value as a BigInt.
+ * @param {Uint8Array} buf
+ * @param {number} offset
+ * @returns {bigint}
+ */
+export function readBigInt64(buf, offset) {
+  return BigInt.asIntN(
+    64,
+    BigInt(readUint32(buf, offset)) +
+      (BigInt(readUint32(buf, offset + SIZEOF_INT)) << 32n)
+  );
+}
+
+/**
  * Return a signed 64-bit integer value coerced to a JS number.
  * Throws an error if the value exceeds what a JS number can represent.
  * @param {Uint8Array} buf
@@ -134,11 +148,7 @@ export function readUint32(buf, offset) {
  * @returns {number}
  */
 export function readInt64(buf, offset) {
-  return toNumber(BigInt.asIntN(
-    64,
-    BigInt(readUint32(buf, offset)) +
-      (BigInt(readUint32(buf, offset + SIZEOF_INT)) << 32n)
-  ));
+  return toNumber(readBigInt64(buf, offset));
 }
 
 /**
