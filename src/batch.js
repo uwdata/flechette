@@ -6,7 +6,7 @@
 import { wkbToGeoJSON, wktToGeoJSON } from '@uwdata/wk-geojson';
 import { bisect, float64Array } from './util/arrays.js';
 import { divide, fromDecimal128, fromDecimal256, fromDecimal64, toNumber } from './util/numbers.js';
-import { decodeBit, readInt32, readInt64 } from './util/read.js';
+import { decodeBit, readBigInt64, readInt32 } from './util/read.js';
 import { decodeUtf8 } from './util/strings.js';
 import { objectFactory, proxyFactory } from './util/struct.js';
 
@@ -226,7 +226,7 @@ export class Int64Batch extends NumberBatch {
    * @param {number} index The value index
    */
   value(index) {
-    return toNumber(/** @type {bigint} */ (this.values[index]));
+    return toNumber(/** @type {bigint} */ (this.values[index]), 'useBigInt');
   }
 }
 
@@ -377,12 +377,34 @@ export class DateDayBatch extends NumberBatch {
 /**
  * A batch of dates as millisecond timestamps, coerced to numbers.
  */
-export const DateDayMillisecondBatch = Int64Batch;
+export class DateDayMillisecondBatch extends NumberBatch {
+  /**
+   * @param {number} index The value index
+   */
+  value(index) {
+    return toNumber(/** @type {bigint} */ (this.values[index]));
+  }
+}
+
+/**
+ * A batch of timestaps in milliseconds, coerced to numbers.
+ */
+export class TimestampMillisecondBatch extends NumberBatch {
+  /**
+   * @param {number} index The value index
+   */
+  value(index) {
+    return toNumber(
+      /** @type {bigint} */ (this.values[index]),
+      'useBigIntTimestamp'
+    );
+  }
+}
 
 /**
  * A batch of timestaps in seconds, coerced to millisecond numbers.
  */
-export class TimestampSecondBatch extends Int64Batch {
+export class TimestampSecondBatch extends TimestampMillisecondBatch {
   /**
    * @param {number} index The value index
    */
@@ -390,11 +412,6 @@ export class TimestampSecondBatch extends Int64Batch {
     return super.value(index) * 1e3; // seconds to milliseconds
   }
 }
-
-/**
- * A batch of timestaps in milliseconds, coerced to numbers.
- */
-export const TimestampMillisecondBatch = Int64Batch;
 
 /**
  * A batch of timestaps in microseconds, coerced to millisecond numbers.
@@ -438,12 +455,15 @@ export class IntervalDayTimeBatch extends ArrayBatch {
 }
 
 /**
- * A batch of month/day/nanosecond intervals, returned as three-element arrays.
+ * A batch of month/day/nanosecond intervals, returned as three-element
+ * Float64Array instances. Nanosecond values are 64-bit integers coerced to
+ * numbers. An error is thrown for values outside the safe integer range.
  * @extends {ArrayBatch<Float64Array>}
  */
 export class IntervalMonthDayNanoBatch extends ArrayBatch {
   /**
    * @param {number} index The value index
+   * @returns {Float64Array}
    */
   value(index) {
     const values = /** @type {Uint8Array} */ (this.values);
@@ -451,8 +471,29 @@ export class IntervalMonthDayNanoBatch extends ArrayBatch {
     return Float64Array.of(
       readInt32(values, base),
       readInt32(values, base + 4),
-      readInt64(values, base + 8)
+      toNumber(readBigInt64(values, base + 8), 'useBigInt')
     );
+  }
+}
+
+/**
+ * A batch of month/day/nanosecond intervals, returned as three-element
+ * arrays with number-valued months and days and bigint-valued nanoseconds.
+ * @extends {ArrayBatch<[number, number, bigint]>}
+ */
+export class IntervalMonthDayNanoBigIntBatch extends ArrayBatch {
+  /**
+   * @param {number} index The value index
+   * @returns {[number, number, bigint]}
+   */
+  value(index) {
+    const values = /** @type {Uint8Array} */ (this.values);
+    const base = index << 4;
+    return [
+      readInt32(values, base),
+      readInt32(values, base + 4),
+      readBigInt64(values, base + 8)
+    ];
   }
 }
 

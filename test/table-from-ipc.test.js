@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFile } from 'node:fs/promises';
-import { tableFromIPC } from '../src/index.js';
+import { IntervalUnit, columnFromArray, interval, tableFromColumns, tableFromIPC, tableToIPC } from '../src/index.js';
 import { binaryView, bool, dateDay, decimal, decimal32, decimal128, decimal256, decimal64, empty, fixedListInt32, fixedListUtf8, float32, float64, int16, int32, int64, int8, intervalMonthDayNano, largeListView, listInt32, listUtf8, listView, map, runEndEncoded32, runEndEncoded64, struct, timestampMicrosecond, timestampMillisecond, timestampNanosecond, timestampSecond, uint16, uint32, uint64, uint8, union, utf8, utf8View, timestampNanosecondBigInt, timestampMicrosecondBigInt, timestampMillisecondBigInt, timestampSecondBigInt } from './util/data.js';
 import { RowIndex } from '../src/util/struct.js';
 
@@ -49,7 +49,7 @@ describe('tableFromIPC', () => {
     const bytes = new Uint8Array(await readFile(`test/data/bigint.arrows`));
 
     // coerced to numbers
-    expect(() => tableFromIPC(bytes).getChild('value').toArray()).throws();
+    expect(() => tableFromIPC(bytes).getChild('value').toArray()).toThrow(/useBigInt/);
 
     // as bigints
     valueTest(bytes, values, BigInt64Array, { useBigInt: true });
@@ -101,6 +101,28 @@ describe('tableFromIPC', () => {
   it('decodes timestamp second data to bigint', () => test(timestampSecondBigInt, BigInt64Array, { useBigIntTimestamp: true }));
 
   it('decodes interval year/month/nano data', () => test(intervalMonthDayNano));
+  it('decodes interval year/month/nano data to bigint nanoseconds', () => test(
+    intervalMonthDayNano,
+    Array,
+    { useBigInt: true },
+    ([m, d, n]) => [m, d, BigInt(n)]
+  ));
+  it('throws when coercing unsafe interval nanoseconds', () => {
+    const big = 8820212087008106548n;
+    const values = [[1, 2, big], null, [-1, -2, -big]];
+    const bytes = tableToIPC(tableFromColumns({
+      value: columnFromArray(values, interval(IntervalUnit.MONTH_DAY_NANO))
+    }));
+
+    // as bigints, exact
+    valueTest(bytes, values, Array, { useBigInt: true });
+
+    // coerced to numbers
+    const column = tableFromIPC(bytes).getChild('value');
+    expect(() => column.toArray()).toThrow(/useBigInt/);
+    expect(() => column.at(0)).toThrow(/useBigInt/);
+    expect(column.at(1)).toBe(null);
+  });
 
   it('decodes list int32 data', () => test(listInt32));
   it('decodes list utf8 data', () => test(listUtf8));

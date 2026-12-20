@@ -368,6 +368,9 @@ export interface ExtractionOptions {
   /**
    * If true, extract 64-bit integers as JavaScript `BigInt` values.
    * Otherwise, coerce long integers to JavaScript number values (default).
+   * Also applies to the nanosecond component of month/day/nanosecond
+   * intervals. An error is thrown if a coerced value exceeds the safe
+   * integer range.
    */
   useBigInt?: boolean;
   /**

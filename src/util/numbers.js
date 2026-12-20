@@ -75,7 +75,8 @@ export function toTimestamp(unit) {
 
 /**
  * Write month/day/nanosecond interval to a byte buffer.
- * @param {Array | Float64Array} interval The interval data.
+ * @param {Array | Float64Array} interval The interval data, as a
+ *  [months, days, nanoseconds] triple. Nanoseconds may be a number or bigint.
  * @returns {Uint8Array} A byte buffer with the interval data.
  *  The returned buffer is reused across calls, and so should be
  *  copied to a target buffer immediately.
@@ -91,11 +92,17 @@ export function toMonthDayNanoBytes([m, d, n]) {
  * Coerce a bigint value to a number. Throws an error if the bigint value
  * lies outside the range of what a number can precisely represent.
  * @param {bigint} value The value to check and possibly convert.
+ * @param {string} [option] The name of an extraction option (such as
+ *  `useBigInt`) that extracts the value as a BigInt instead. If provided,
+ *  the error message suggests using that option.
  * @returns {number} The converted number value.
  */
-export function toNumber(value) {
+export function toNumber(value, option) {
   if (value > Number.MAX_SAFE_INTEGER || value < Number.MIN_SAFE_INTEGER) {
-    throw Error(`BigInt exceeds integer number representation: ${value}`);
+    throw Error(
+      `BigInt exceeds integer number representation: ${value}`
+      + (option ? `. Use the ${option} extraction option to extract BigInt values instead.` : '')
+    );
   }
   return Number(value);
 }
