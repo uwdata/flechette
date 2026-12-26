@@ -1,6 +1,19 @@
 import { describe, it, expect } from "vitest";
 import { readFile } from 'node:fs/promises';
-import { decodeIPC } from '../src/decode/decode-ipc.js';
+import {
+  MessageHeader,
+  createTable,
+  decodeIPC,
+  decodeIPCFile,
+  decodeIPCStream,
+  decodeMessage,
+  decodeMetadata,
+  decodeSchema,
+  tableFromArrays,
+  tableFromIPC,
+  tableToIPC,
+  int32
+} from '../src/index.js';
 import { decimalDataDecoded } from './util/decimal.js';
 
 describe('decodeIPC', () => {
@@ -35,5 +48,38 @@ describe('decodeIPC', () => {
   it('throws on invalid inputs', () => {
     expect(() => decodeIPC('foo')).toThrow();
     expect(() => decodeIPC(['foo'])).toThrow();
+  });
+
+  it('exports decode helpers from package entry point', async () => {
+    const fileBytes = new Uint8Array(await readFile(`test/data/decimal_test.arrow`));
+    const streamBytes = new Uint8Array(await readFile(`test/data/decimal_test.arrows`));
+
+    const fileData = decodeIPCFile(fileBytes);
+    expect(fileData).toStrictEqual(decimalDataDecoded());
+    expect(decodeIPCStream(streamBytes)).toStrictEqual(decimalDataDecoded());
+
+    const tableFromCreate = createTable(fileData);
+    const tableFromIpc = tableFromIPC(fileBytes);
+    expect(tableFromCreate.toColumns()).toStrictEqual(tableFromIpc.toColumns());
+
+    const schemaMsg = decodeMessage(streamBytes, 0);
+    expect(schemaMsg).not.toBeNull();
+    expect(schemaMsg.type).toBe(MessageHeader.Schema);
+    expect(schemaMsg.content.fields.map(f => f.name)).toStrictEqual(
+      fileData.schema.fields.map(f => f.name)
+    );
+
+    expect(typeof decodeSchema).toBe('function');
+    expect(typeof decodeMetadata).toBe('function');
+
+    const withMeta = tableFromArrays(
+      { a: [1, 2, 3] },
+      { types: { a: int32() } }
+    );
+    withMeta.schema.metadata = new Map([['source', 'flechette']]);
+    const encoded = tableToIPC(withMeta, { format: 'stream' });
+    const msg = decodeMessage(encoded, 0);
+    expect(msg.type).toBe(MessageHeader.Schema);
+    expect(msg.content.metadata).toStrictEqual(new Map([['source', 'flechette']]));
   });
 });
