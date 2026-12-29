@@ -7,7 +7,8 @@ export {
   TimeUnit,
   IntervalUnit,
   UnionMode,
-  CompressionType
+  CompressionType,
+  MessageHeader
 } from './constants.js';
 
 export {
@@ -46,7 +47,11 @@ export { Column } from './column.js';
 export { Table } from './table.js';
 export { batchType } from './batch-type.js';
 export { getCompressionCodec, setCompressionCodec } from './compression.js';
-export { tableFromIPC } from './decode/table-from-ipc.js';
+export { tableFromIPC, createTable } from './decode/table-from-ipc.js';
+export { decodeIPC, decodeIPCFile, decodeIPCStream } from './decode/decode-ipc.js';
+export { decodeMessage } from './decode/message.js';
+export { decodeSchema } from './decode/schema.js';
+export { decodeMetadata } from './decode/metadata.js';
 export { tableToIPC } from './encode/table-to-ipc.js';
 export { tableFromArrays } from './build/table-from-arrays.js';
 export { tableFromColumns } from './build/table-from-columns.js';
