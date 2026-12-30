@@ -125,6 +125,20 @@ describe('columnFromArray', () => {
     test([2n ** 156n, (-2n) ** 157n], decimal(18, 24, 256), opt);
   });
 
+  it('builds decimal32 columns', () => {
+    test([1.1, 2.3, 3.4], decimal(9, 1, 32));
+    test([-1.1, -2.3, -3.4], decimal(9, 1, 32));
+    test([12345.678, -12345.678], decimal(9, 3, 32));
+    test([1.5, 2.25], decimal(9, 2, 32), { useDecimalInt: true, expected: [150, 225] });
+  });
+
+  it('builds decimal columns without floating point truncation', () => {
+    // 19.99 * 100 = 1998.9999999999998, 1.15 * 100 = 114.99999999999999
+    for (const bitWidth of [32, 64, 128, 256]) {
+      test([19.99, 1.15, -19.99, -1.15], decimal(9, 2, bitWidth));
+    }
+  });
+
   it('builds date columns', () => {
     const dates = [
       new Date(Date.UTC(2000, 0, 1)),

@@ -127,7 +127,7 @@ export function divide(num, div) {
 export function toDecimal32(scale) {
   return (value) => typeof value === 'bigint'
     ? Number(value)
-    : Math.trunc(value * scale);
+    : Math.round(value * scale);
 }
 
 /**
@@ -143,7 +143,7 @@ export function toDecimal32(scale) {
 export function toDecimal(value, buf, offset, stride, scale) {
   const v = typeof value === 'bigint'
     ? value
-    : toBigInt(Math.trunc(value * scale));
+    : toBigInt(Math.round(value * scale));
   // assignment into uint64array performs needed truncation for us
   buf[offset] = v;
   if (stride > 1) {
